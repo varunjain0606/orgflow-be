@@ -1,0 +1,417 @@
+openapi: 3.0.3
+info:
+  title: OrgFlow Backend API
+  description: Enterprise Organizational Analytics Platform Backend
+  version: 1.0.0
+  contact:
+    name: OrgFlow Team
+    email: team@orgflow.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+  - url: https://api.orgflow.com/v1
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /status:
+    get:
+      summary: System status
+      operationId: getStatus
+      responses:
+        '200':
+          description: System status information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+
+  /databases:
+    get:
+      summary: Get database connections
+      operationId: getDatabaseConnections
+      responses:
+        '200':
+          description: List of database connections
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  connections:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DatabaseConnection'
+
+    post:
+      summary: Create database connection
+      operationId: createDatabaseConnection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDatabaseConnectionRequest'
+      responses:
+        '201':
+          description: Database connection created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseConnection'
+
+  /databases/{id}:
+    put:
+      summary: Update database connection
+      operationId: updateDatabaseConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDatabaseConnectionRequest'
+      responses:
+        '200':
+          description: Database connection updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseConnection'
+
+    delete:
+      summary: Delete database connection
+      operationId: deleteDatabaseConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Database connection deleted
+
+  /databases/{id}/test:
+    post:
+      summary: Test database connection
+      operationId: testDatabaseConnection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Connection test result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTestResponse'
+
+  /queries:
+    get:
+      summary: Get queries
+      operationId: getQueries
+      responses:
+        '200':
+          description: List of queries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  queries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/QueryDefinition'
+
+    post:
+      summary: Create query
+      operationId: createQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQueryRequest'
+      responses:
+        '201':
+          description: Query created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryDefinition'
+
+  /queries/{id}/execute:
+    post:
+      summary: Execute query
+      operationId: executeQuery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteQueryRequest'
+      responses:
+        '200':
+          description: Query execution result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryResult'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        mode:
+          type: string
+
+    StatusResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        mode:
+          type: string
+        connections:
+          type: integer
+        websocketClients:
+          type: integer
+
+    DatabaseConnection:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        connectionString:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateDatabaseConnectionRequest:
+      type: object
+      required:
+        - name
+        - type
+        - connectionString
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        connectionString:
+          type: string
+
+    UpdateDatabaseConnectionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        connectionString:
+          type: string
+        isActive:
+          type: boolean
+
+    ConnectionTestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        connected:
+          type: boolean
+        message:
+          type: string
+
+    QueryDefinition:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        level:
+          type: integer
+        parentQueryId:
+          type: string
+          nullable: true
+        sqlTemplate:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryParameter'
+        resultSchema:
+          type: object
+        cacheConfig:
+          $ref: '#/components/schemas/CacheConfig'
+        visualization:
+          $ref: '#/components/schemas/VisualizationConfig'
+        permissions:
+          type: array
+          items:
+            type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    QueryParameter:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [string, number, boolean, date]
+        required:
+          type: boolean
+        defaultValue:
+          type: string
+        description:
+          type: string
+
+    CacheConfig:
+      type: object
+      properties:
+        ttl:
+          type: integer
+        key:
+          type: string
+
+    VisualizationConfig:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [tree, table, chart, metrics]
+        config:
+          type: object
+
+    CreateQueryRequest:
+      type: object
+      required:
+        - id
+        - name
+        - sqlTemplate
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        level:
+          type: integer
+        parentQueryId:
+          type: string
+        sqlTemplate:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryParameter'
+        resultSchema:
+          type: object
+        cacheConfig:
+          $ref: '#/components/schemas/CacheConfig'
+        visualization:
+          $ref: '#/components/schemas/VisualizationConfig'
+        permissions:
+          type: array
+          items:
+            type: string
+
+    ExecuteQueryRequest:
+      type: object
+      properties:
+        connectionId:
+          type: string
+        parameters:
+          type: object
+        forceRefresh:
+          type: boolean
+
+    QueryResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        result:
+          type: object
+          properties:
+            queryId:
+              type: string
+            data:
+              type: array
+            metadata:
+              $ref: '#/components/schemas/QueryMetadata'
+
+    QueryMetadata:
+      type: object
+      properties:
+        executionTime:
+          type: integer
+        rowCount:
+          type: integer
+        cached:
+          type: boolean
+        cacheKey:
+          type: string
+        drillDownAvailable:
+          type: boolean
+        childQueries:
+          type: array
+          items:
+            type: string
